@@ -3,8 +3,30 @@ return function(config)
 
     local Players = game:GetService("Players")
     local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-    local oldGui = playerGui:FindFirstChild("KittenHubChangelog")
-    if oldGui then oldGui:Destroy() end
+
+    local function getGuiParent()
+        local getter = gethui
+        if type(getter) ~= "function" then getter = get_hidden_gui end
+
+        if type(getter) == "function" then
+            local ok, root = pcall(getter)
+            if ok and typeof(root) == "Instance" then
+                return root
+            end
+        end
+
+        local coreGui = game:GetService("CoreGui")
+        local probe = Instance.new("ScreenGui")
+        local ok = pcall(function() probe.Parent = coreGui end)
+        probe:Destroy()
+        return ok and coreGui or playerGui
+    end
+
+    local guiParent = getGuiParent()
+    for _, root in ipairs({ guiParent, playerGui }) do
+        local oldGui = root:FindFirstChild("KittenHubChangelog")
+        if oldGui then oldGui:Destroy() end
+    end
 
     local Theme = {
         Background = Color3.fromRGB(20, 23, 29),
@@ -28,11 +50,11 @@ return function(config)
         create("UICorner", object, { CornerRadius = UDim.new(0, radius) })
     end
 
-    local gui = create("ScreenGui", playerGui, {
+    local gui = create("ScreenGui", guiParent, {
         Name = "KittenHubChangelog",
         ResetOnSpawn = false,
         IgnoreGuiInset = true,
-        DisplayOrder = 999999,
+        DisplayOrder = 2147483647,
         ZIndexBehavior = Enum.ZIndexBehavior.Global,
     })
 
